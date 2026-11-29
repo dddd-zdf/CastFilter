@@ -1,0 +1,278 @@
+﻿<Window x:Class="CastFilter.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:CastFilter.ViewModels"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
+        Title="CastFilter"
+        Width="860"
+        Height="680"
+        MinWidth="700"
+        MinHeight="520"
+        WindowStartupLocation="CenterScreen">
+    <Grid Margin="20,16,20,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
+                    <TextBlock Text="CastFilter" FontSize="22" FontWeight="SemiBold" Margin="0,0,10,0" />
+                    <Border CornerRadius="10" Padding="10,3" VerticalAlignment="Center">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="#1E808080" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsProtectionActive}" Value="True">
+                                        <Setter Property="Background" Value="#242EA043" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding ProtectionHeadline}" FontSize="12" FontWeight="Medium" />
+                    </Border>
+                </StackPanel>
+                <TextBlock Text="{Binding StatusMessage}"
+                           FontSize="12"
+                           Opacity="0.72"
+                           TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Scan"
+                        Padding="14,6"
+                        Margin="0,0,8,0"
+                        Command="{Binding ScanCommand}" />
+                <Button Content="+ Block MAC"
+                        Padding="14,6"
+                        Margin="0,0,8,0"
+                        Click="OnManualBlockClick"
+                        IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
+                <Button Content="Verify"
+                        Padding="12,6"
+                        Margin="0,0,8,0"
+                        ToolTip="Query Windows Filtering Platform directly to verify active rules"
+                        Command="{Binding VerifyRulesCommand}" />
+                <Button Content="Clear All Rules"
+                        Padding="12,6"
+                        ToolTip="Remove all CastFilter rules from Windows"
+                        Command="{Binding ResetAllRulesCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Pending Changes Banner -->
+        <Border Grid.Row="1"
+                Margin="0,0,0,12"
+                Padding="14,10"
+                CornerRadius="8"
+                Background="#260078D4"
+                BorderBrush="#660078D4"
+                BorderThickness="1"
+                Visibility="{Binding HasPendingChanges, Converter={StaticResource BoolToVis}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding PendingSummaryText}" FontWeight="SemiBold" Margin="0,0,0,2" />
+                    <TextBlock Text="Rules persist in Windows Filtering Platform across restarts — you can close CastFilter once applied."
+                               FontSize="12"
+                               Opacity="0.82" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Discard"
+                            Padding="12,6"
+                            Margin="0,0,8,0"
+                            Command="{Binding DiscardChangesCommand}" />
+                    <Button Content="Apply Rules"
+                            Padding="16,6"
+                            FontWeight="SemiBold"
+                            Command="{Binding ApplyRulesCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Search + Tabs -->
+        <Grid Grid.Row="2" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0" Margin="0,0,12,0">
+                <TextBox x:Name="SearchBox"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Text="Search by name, model, MAC, IP, or protocol..."
+                           Margin="10,0,0,0"
+                           VerticalAlignment="Center"
+                           Opacity="0.45"
+                           IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <RadioButton Content="All"
+                             Style="{DynamicResource {x:Type ToggleButton}}"
+                             Padding="14,6"
+                             Margin="0,0,4,0"
+                             IsChecked="{Binding IsAllTab}" />
+                <RadioButton Content="Blocked"
+                             Style="{DynamicResource {x:Type ToggleButton}}"
+                             Padding="14,6"
+                             Margin="0,0,4,0"
+                             IsChecked="{Binding IsBlockedTab}" />
+                <RadioButton Content="Allowed"
+                             Style="{DynamicResource {x:Type ToggleButton}}"
+                             Padding="14,6"
+                             IsChecked="{Binding IsAllowedTab}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Device List -->
+        <Grid Grid.Row="3">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding VisibleDevices}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:DeviceRowViewModel}">
+                            <Border Margin="0,0,0,8"
+                                    Padding="14,12"
+                                    CornerRadius="8"
+                                    Background="#10808080"
+                                    BorderBrush="#26808080"
+                                    BorderThickness="1">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
+                                            <TextBlock Text="{Binding Name}"
+                                                       FontSize="15"
+                                                       FontWeight="SemiBold"
+                                                       Margin="0,0,8,0" />
+
+                                            <ItemsControl ItemsSource="{Binding ProtocolLabels}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border CornerRadius="4"
+                                                                Padding="6,2"
+                                                                Margin="0,0,4,0"
+                                                                Background="#1F808080">
+                                                            <TextBlock Text="{Binding}" FontSize="11" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+
+                                        <TextBlock Text="{Binding SubtitleDisplay}"
+                                                   FontSize="12"
+                                                   Opacity="0.72"
+                                                   Margin="0,0,0,5" />
+
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock FontSize="12" Opacity="0.82" FontFamily="Consolas" Margin="0,0,14,0">
+                                                <Run Text="MAC: " />
+                                                <Run Text="{Binding MacDisplay, Mode=OneWay}" />
+                                            </TextBlock>
+                                            <TextBlock FontSize="12"
+                                                       Opacity="0.72"
+                                                       FontFamily="Consolas"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding IpTooltip}">
+                                                <Run Text="IP: " />
+                                                <Run Text="{Binding IpDisplay, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1"
+                                                Orientation="Horizontal"
+                                                VerticalAlignment="Center">
+                                        <Border CornerRadius="6" Padding="8,4" VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="#18808080" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsBlockedInKernel}" Value="True">
+                                                            <Setter Property="Background" Value="#2BD13438" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsPendingChange}" Value="True">
+                                                            <Setter Property="Background" Value="#30D83B01" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding StatusBadgeText}" FontSize="12" FontWeight="Medium" />
+                                        </Border>
+
+                                        <CheckBox Content="Block"
+                                                  VerticalAlignment="Center"
+                                                  IsChecked="{Binding IsBlockedDesired, Mode=TwoWay}"
+                                                  IsEnabled="{Binding CanToggleBlock}"
+                                                  ToolTip="{Binding BlockTooltip}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <StackPanel VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
+                        Visibility="{Binding HasNoVisibleDevices, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="No devices in this view yet"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,6" />
+                <TextBlock Text="Make sure you are on the shared Wi-Fi network and click Scan, or add a MAC manually."
+                           FontSize="12"
+                           Opacity="0.72"
+                           HorizontalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Footer Info -->
+        <TextBlock Grid.Row="4"
+                   Margin="0,10,0,0"
+                   FontSize="11.5"
+                   Opacity="0.68"
+                   TextWrapping="Wrap"
+                   Text="Tip: Once applied, Layer 2 MAC rules stay active in Windows even after closing CastFilter (and survive DHCP IP changes). Open Chrome/Spotify cast menus may take ~30–60s or a reopen to clear cached entries; Spotify devices logged into your own account also sync via Spotify's cloud." />
+    </Grid>
+</Window>
